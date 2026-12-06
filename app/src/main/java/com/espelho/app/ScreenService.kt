@@ -85,14 +85,16 @@ class ScreenService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun serve(s: Socket) = s.use {
+    private fun serve(s: Socket) {
         try {
             val inp = s.getInputStream().bufferedReader()
-            val path = inp.readLine()?.split(" ")?.getOrNull(1) ?: return
+            val path = inp.readLine()?.split(" ")?.getOrNull(1)
+            if (path == null) { s.close(); return }
             while (inp.readLine()?.isNotEmpty() == true) {}
             val out = s.getOutputStream()
             if (!path.contains("k=$pin")) {
-                out.write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".toByteArray()); return
+                out.write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                s.close(); return
             }
             if (path.startsWith("/stream")) {
                 out.write(("HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=f\r\n" +
@@ -112,7 +114,10 @@ class ScreenService : Service() {
                 out.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${b.size}\r\n\r\n".toByteArray())
                 out.write(b); out.flush()
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        } finally {
+            try { s.close() } catch (_: Exception) {}
+        }
     }
 
     override fun onDestroy() {
