@@ -35,7 +35,8 @@ class MainActivity : Activity() {
         btn.setOnClickListener {
             if (on) stopShare() else {
                 val mpm = getSystemService(MediaProjectionManager::class.java)
-                @Suppress("DEPRECATION") startActivityForResult(mpm.createScreenCaptureIntent(), 7)
+                @Suppress("DEPRECATION")
+                startActivityForResult(mpm.createScreenCaptureIntent(), 7)
             }
         }
     }
@@ -45,8 +46,10 @@ class MainActivity : Activity() {
         super.onActivityResult(req, res, data)
         if (req == 7 && res == RESULT_OK && data != null) {
             val pin = (1000 + Random.nextInt(9000)).toString()
-            startForegroundService(Intent(this, ScreenService::class.java)
-                .putExtra("code", res).putExtra("data", data).putExtra("pin", pin))
+            startForegroundService(
+                Intent(this, ScreenService::class.java)
+                    .putExtra("code", res).putExtra("data", data).putExtra("pin", pin)
+            )
             info.text = "No navegador do PC, abra:\n\nhttp://${ip()}:8080/?k=$pin"
             btn.text = "Parar compartilhamento"; on = true
         }
@@ -57,8 +60,15 @@ class MainActivity : Activity() {
         info.text = "Compartilhamento encerrado."; btn.text = "Iniciar compartilhamento"; on = false
     }
 
-    private fun ip(): String =
-        NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }
-            .firstOrNull { it is Inet4Address && !it.isLoopback && it.isSiteLocalAddress }
-            ?.hostAddress ?: "IP-DO-CELULAR"
+    private fun ip(): String {
+        val list = NetworkInterface.getNetworkInterfaces().toList()
+        for (ni in list) {
+            for (addr in ni.inetAddresses.toList()) {
+                if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
+                    return addr.hostAddress ?: "IP-DO-CELULAR"
+                }
+            }
+        }
+        return "IP-DO-CELULAR"
+    }
 }
